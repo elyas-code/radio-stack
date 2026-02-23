@@ -1,0 +1,53 @@
+version: '3.9'
+
+networks:
+  monitoring_net:
+    driver: bridge
+
+volumes:
+  grafana_data:
+  prometheus_data:
+  uptime_data:
+
+services:
+
+  nginx:
+    image: nginx:latest
+    container_name: reverse_proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    networks:
+      - monitoring_net
+    restart: unless-stopped
+
+  azuracast:
+    image: ghcr.io/azuracast/azuracast:stable
+    container_name: azuracast
+    volumes:
+      - ./azuracast:/var/azuracast
+    networks:
+      - monitoring_net
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - monitoring_net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - monitoring_net
+    restart: unless-stopped
